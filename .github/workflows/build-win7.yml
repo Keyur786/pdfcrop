@@ -1,0 +1,53 @@
+name: Build Windows 7 EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows7:
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            pyqt: "PyQt5==5.15.10"
+          - arch: x86
+            pyqt: "PyQt5==5.15.2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.8.10 (${{ matrix.arch }})
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+          architecture: ${{ matrix.arch }}
+
+      - name: Install Windows 7 compatible dependencies
+        run: |
+          python -m pip install --upgrade pip==24.0
+          python -m pip install PyMuPDF==1.24.11 ${{ matrix.pyqt }} pyinstaller==5.13.2
+
+      - name: Run automated PDF engine tests
+        run: python test_engine.py
+
+      - name: Build single-file executable
+        run: python -m PyInstaller --clean --noconfirm LabelInvoiceCropper.spec
+
+      - name: Verify EXE output
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/LabelInvoiceCropper.exe")) {
+            Write-Error "LabelInvoiceCropper.exe was not created!"
+            exit 1
+          }
+          Get-Item "dist/LabelInvoiceCropper.exe" | Select-Object Name, Length
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LabelInvoiceCropper-win7-${{ matrix.arch }}
+          path: dist/LabelInvoiceCropper.exe

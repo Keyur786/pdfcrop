@@ -1,0 +1,8 @@
+# Pinned dependencies compatible with Python 3.8.10 on Windows 7 SP1 (32-bit & 64-bit)
+# Note: Python 3.8.10 is the final Python release that supports Windows 7.
+# PyMuPDF 1.24.11 is the final PyMuPDF release supporting Python 3.8.
+# (If an older unpatched Windows 7 PC reports a DLL error, try PyMuPDF==1.22.5.)
+# For 32-bit (x86) Windows 7, build_windows7.bat installs PyQt5==5.15.2 (last official win32 wheel).
+PyMuPDF==1.24.11
+PyQt5==5.15.10
+pyinstaller==5.13.2
