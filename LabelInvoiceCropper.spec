@@ -16,6 +16,8 @@ a = Analysis(
         "fitz",
         "pymupdf",
         "pdf_engine",
+        "image_generator",
+        "meesho_tab",
         "app_gui",
         "PyQt5.QtCore",
         "PyQt5.QtGui",

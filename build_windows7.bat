@@ -38,10 +38,16 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo Running automated PDF engine tests...
+echo Running automated PDF ^& Image Generator tests...
 python test_engine.py
 if %errorlevel% neq 0 (
-    echo [ERROR] Engine tests failed.
+    echo [ERROR] PDF engine tests failed.
+    pause
+    exit /b 1
+)
+python test_image_gen.py
+if %errorlevel% neq 0 (
+    echo [ERROR] Image generator tests failed.
     pause
     exit /b 1
 )

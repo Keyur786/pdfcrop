@@ -49,10 +49,12 @@ from PyQt5.QtWidgets import (
     QScrollArea,
     QShortcut,
     QSizePolicy,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from meesho_tab import MeeshoImageGeneratorTab
 from pdf_engine import (
     PRESETS,
     PT_PER_MM,
@@ -247,6 +249,28 @@ QProgressBar::chunk {
 QScrollArea {
     border: none;
     background-color: #ffffff;
+}
+QTabWidget::pane {
+    border: none;
+    background-color: #f1f5f9;
+}
+QTabBar::tab {
+    background-color: #e2e8f0;
+    color: #334155;
+    padding: 8px 18px;
+    margin-right: 4px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+QTabBar::tab:selected {
+    background-color: #ffffff;
+    color: #3730a3;
+    border-bottom: 2px solid #3730a3;
+}
+QTabBar::tab:hover:!selected {
+    background-color: #cbd5e1;
 }
 """
 
@@ -674,9 +698,9 @@ class PDFCropperWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Flipkart & Amazon PDF Invoice / Label Cropper")
-        self.resize(1240, 820)
-        self.setMinimumSize(940, 620)
+        self.setWindowTitle("Seller Toolkit — PDF Cropper & Meesho Image Generator")
+        self.resize(1260, 840)
+        self.setMinimumSize(960, 640)
 
         # State
         self.file_paths: List[str] = []
@@ -714,7 +738,7 @@ class PDFCropperWindow(QMainWindow):
         hl.setContentsMargins(16, 0, 14, 0)
         hl.setSpacing(8)
 
-        brand = QLabel("✂  PDF Label & Invoice Cropper")
+        brand = QLabel("✂  E-Commerce Seller Toolkit")
         brand.setObjectName("brandTitle")
         hl.addWidget(brand)
 
@@ -724,27 +748,39 @@ class PDFCropperWindow(QMainWindow):
         hl.addWidget(badge, 0, Qt.AlignVCenter)
         hl.addStretch(1)
 
+        self.pdf_actions_widget = QWidget()
+        pa = QHBoxLayout(self.pdf_actions_widget)
+        pa.setContentsMargins(0, 0, 0, 0)
+        pa.setSpacing(8)
+
         btn_open = QPushButton("+ Open PDF(s)")
         btn_open.setObjectName("primaryBtn")
         btn_open.clicked.connect(self.open_pdfs)
-        hl.addWidget(btn_open)
+        pa.addWidget(btn_open)
 
         btn_fk = QPushButton("Flipkart Sample")
         btn_fk.clicked.connect(self.load_flipkart_sample)
-        hl.addWidget(btn_fk)
+        pa.addWidget(btn_fk)
 
         btn_amz = QPushButton("Amazon Sample")
         btn_amz.clicked.connect(self.load_amazon_sample)
-        hl.addWidget(btn_amz)
+        pa.addWidget(btn_amz)
 
         btn_clear = QPushButton("Clear")
         btn_clear.clicked.connect(self.clear_files)
-        hl.addWidget(btn_clear)
+        pa.addWidget(btn_clear)
 
+        hl.addWidget(self.pdf_actions_widget)
         outer.addWidget(header)
 
+        # ---- Top Tool Tabs ----
+        self.tabs = QTabWidget()
+        self.tabs.setStyleSheet("QTabWidget > QTabBar { background-color: #f8fafc; padding-left: 12px; }")
+        self.tabs.currentChanged.connect(self._on_main_tab_changed)
+
+        pdf_tab_widget = QWidget()
         # ---- Body split ----
-        body = QHBoxLayout()
+        body = QHBoxLayout(pdf_tab_widget)
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
 
@@ -881,7 +917,10 @@ class PDFCropperWindow(QMainWindow):
         s_outer.addWidget(footer)
         body.addWidget(sidebar)
 
-        outer.addLayout(body, 1)
+        self.tabs.addTab(pdf_tab_widget, "✂  PDF Label && Invoice Cropper")
+        self.meesho_tab = MeeshoImageGeneratorTab()
+        self.tabs.addTab(self.meesho_tab, "🖼  Meesho Low Shipping Image Generator")
+        outer.addWidget(self.tabs, 1)
 
         # ---- Status Bar ----
         status = QFrame()
@@ -1493,8 +1532,22 @@ class PDFCropperWindow(QMainWindow):
         self.progress_label.setText("Export failed.")
         QMessageBox.critical(self, "Export Failed", msg)
 
+    def _on_main_tab_changed(self, idx: int) -> None:
+        if hasattr(self, "pdf_actions_widget"):
+            self.pdf_actions_widget.setVisible(idx == 0)
+        if not hasattr(self, "status_label"):
+            return
+        if idx == 1:
+            self.status_label.setText(
+                "Meesho Image Generator  •  100% Offline  •  RGB JPG / PNG  •  Volumetric Weight Check Included"
+            )
+        else:
+            self.status_label.setText("100% offline • Zero uploads • Windows 7 SP1+ & macOS compatible")
+
     def closeEvent(self, event) -> None:
         self._close_doc()
+        if hasattr(self, "meesho_tab"):
+            self.meesho_tab.cleanup_temp_files()
         for path in self._temp_files:
             try:
                 if os.path.exists(path):

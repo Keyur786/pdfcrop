@@ -31,8 +31,10 @@ jobs:
           python -m pip install --upgrade pip==24.0
           python -m pip install PyMuPDF==1.24.11 ${{ matrix.pyqt }} pyinstaller==5.13.2
 
-      - name: Run automated PDF engine tests
-        run: python test_engine.py
+      - name: Run automated PDF & Image Generator tests
+        run: |
+          python test_engine.py
+          python test_image_gen.py
 
       - name: Build single-file executable
         run: python -m PyInstaller --clean --noconfirm LabelInvoiceCropper.spec
